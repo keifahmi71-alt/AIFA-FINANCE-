@@ -1,109 +1,70 @@
 <!DOCTYPE html>
-<html lang="id">
+<html lang="su">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>AIFA</title>
+    <title>AIFA SMART SUNDA v.5</title>
     <link rel="stylesheet" href="style.css">
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 </head>
 <body>
-    <div id="login-screen" class="container">
-        <h1>AIFA</h1>
-        <div class="login-box">
-            <select id="user-select">
-                <option value="Aiinoor">Aiinoor</option>
-                <option value="famiganteng">famiganteng</option>
-            </select>
-            <input type="password" id="pin-input" placeholder="Masukkan PIN">
-            <button onclick="cekLogin()">Masuk</button>
-        </div>
-    </div>
-
-    <div id="main-app" class="container" style="display:none;">
-        <div class="top-bar">
-            <span id="user-info"></span>
-            <button onclick="toggleDarkMode()" id="dark-btn">🌙</button>
-        </div>
-        
-        <header>
-            <div class="total-saldo">
-                <small>Total Saldo Bersih</small>
-                <h2 id="saldo-total">Rp 0</h2>
-                <div id="financial-status" class="status-badge">Status: Stabil</div>
-                <div id="zakat-info" style="font-size: 11px; opacity: 0.8; margin-top: 10px;"></div>
-            </div>
-            <div id="finance-quote" class="quote-box"></div>
+    <div class="app-container">
+        <header class="main-header">
+            <h1 id="welcome-msg">Sampurasun!</h1>
+            <p id="clock-bandung" class="timer-sunda"></p>
+            <p id="wedding-timer" class="wedding-text"></p>
         </header>
 
-        <div class="debt-summary">
-            <div class="debt-box">Hutang: <span id="total-hutang" class="merah">Rp 0</span></div>
-            <div class="debt-box">Piutang: <span id="total-piutang" class="hijau">Rp 0</span></div>
+        <div class="card balance-card">
+            <small>Sesa Saldo (Total)</small>
+            <h2 id="display-saldo">Rp 0</h2>
         </div>
 
-        <div class="charts-wrapper">
-            <div class="chart-main">
-                <canvas id="mainChart"></canvas>
-            </div>
-            <div class="chart-trend">
-                <p>Tren Saldo Harian</p>
-                <canvas id="lineChart"></canvas>
-            </div>
+        <div class="stats-grid">
+            <div class="stat-box"><small>POE IEU</small><p id="stat-day">0</p></div>
+            <div class="stat-box"><small>MINGGU IEU</small><p id="stat-week">0</p></div>
+            <div class="stat-box"><small>BULAN IEU</small><p id="stat-month">0</p></div>
+            <div class="stat-box"><small>TAHUN IEU</small><p id="stat-year">0</p></div>
         </div>
 
-        <section class="form">
-            <input type="text" id="ket" placeholder="Keterangan / Nama Orang">
-            <input type="number" id="nom" placeholder="Jumlah (Rp)">
-            <div class="row">
-                <select id="kat">
-                    <option value="Makan">Makan</option>
-                    <option value="Transport">Transport</option>
-                    <option value="Belanja">Belanja</option>
-                    <option value="Gaji">Gaji</option>
-                    <option value="Hutang">Hutang (Dapet Duit)</option>
-                    <option value="Piutang">Piutang (Minjemin Duit)</option>
-                    <option value="Lainnya">Lainnya</option>
-                </select>
-                <select id="dompet">
-                    <option value="Tunai">Tunai</option>
-                    <option value="Bank">Bank</option>
-                    <option value="E-Wallet">E-Wallet</option>
-                </select>
-            </div>
-            <div class="btn-group">
-                <button onclick="inputData('Masuk')" class="btn-masuk">Pemasukan</button>
-                <button onclick="inputData('Keluar')" class="btn-keluar">Pengeluaran</button>
+        <section class="section-box">
+            <h3>📅 Kalender & Agenda Kagiatan</h3>
+            <input type="date" id="calendar-picker" onchange="updateAgenda()">
+            <div id="agenda-list" class="agenda-container"></div>
+            <div class="input-mini">
+                <input type="text" id="agenda-note" placeholder="Rencana kagiatan...">
+                <button onclick="addAgenda()" class="btn-sm">Tambah Agenda</button>
             </div>
         </section>
 
-        <section class="debt-section">
-            <h3>📝 Catatan Pinjaman</h3>
-            <div id="debt-list"></div>
-        </section>
-
-        <section class="goal-section">
-            <h3>🎯 Target Tabungan</h3>
-            <div id="goal-list"></div>
-            <button onclick="tambahGoal()" class="btn-outline">+ Buat Target Baru</button>
-        </section>
-
-        <section class="history">
-            <div style="display: flex; justify-content: space-between; align-items: center;">
-                <h3>Riwayat</h3>
-                <input type="text" id="search-box" placeholder="Cari..." onkeyup="renderData()" style="width: 100px; padding: 5px; font-size: 11px;">
+        <section class="section-box highlight-form">
+            <h3>📝 Catet Duit (In/Out)</h3>
+            <input type="text" id="tx-note" placeholder="Katerangan...">
+            <input type="number" id="tx-amount" placeholder="Nominal Rp">
+            
+            <div class="file-input-wrapper">
+                <label for="tx-photo" class="btn-file">📸 Tambah Poto Struk</label>
+                <input type="file" id="tx-photo" accept="image/*" style="display:none;" onchange="previewImage(event)">
+                <div id="image-preview-container"></div>
             </div>
-            <ul id="list-transaksi"></ul>
+
+            <div class="btn-row">
+                <button onclick="addTx('masuk')" class="btn-in">ASUP</button>
+                <button onclick="addTx('keluar')" class="btn-out">KALUAR</button>
+            </div>
         </section>
-        
-        <div class="action-buttons">
-            <button onclick="exportToExcel()" class="btn-excel">Export Excel</button>
-            <button onclick="hapusSemua()" class="btn-reset">Reset</button>
-        </div>
+
+        <section class="section-box">
+            <h3>📜 Riwayat Transaksi</h3>
+            <ul id="tx-history" class="history-list"></ul>
+            <div class="footer-tools">
+                <button onclick="exportCSV()" class="btn-link">📥 Ekspor Excel</button>
+                <button onclick="resetApp()" class="btn-reset">Reset</button>
+            </div>
+        </section>
 
         <footer class="dev-footer">
-            <p><b>Kontak Developer</b></p>
-            <p>Developer: <span>Fami Ganteng</span></p>
-            <p>Asisten Developer: <span>Aii Noor</span></p>
+            <p>Develover <strong>&lt;ihsan_fami1&gt;</strong></p>
         </footer>
     </div>
     <script src="script.js"></script>

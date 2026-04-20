@@ -1,34 +1,37 @@
-:root { --bg: #f4f6f8; --card: #ffffff; --text: #2c3e50; --primary: #2c3e50; --green: #27ae60; --red: #c0392b; --accent: #f39c12; }
-.dark-mode { --bg: #121212; --card: #1e1e1e; --text: #e0e0e0; --primary: #333; }
+:root { --p: #4a69bd; --s: #2ecc71; --d: #e74c3c; --bg: #f8f9fa; }
+body { background: var(--bg); font-family: 'Inter', sans-serif; margin: 0; color: #2f3640; }
+.app-container { max-width: 480px; margin: 0 auto; padding: 15px; }
 
-body { background: var(--bg); color: var(--text); font-family: 'Segoe UI', sans-serif; transition: 0.3s; margin: 0; padding: 15px; }
-.container { max-width: 450px; margin: auto; background: var(--card); padding: 25px; border-radius: 25px; box-shadow: 0 10px 40px rgba(0,0,0,0.1); }
-.top-bar { display: flex; justify-content: space-between; font-weight: bold; margin-bottom: 10px; }
-.total-saldo { background: var(--primary); color: white; padding: 25px; border-radius: 20px; text-align: center; }
+.main-header { text-align: center; padding: 10px 0; }
+.timer-sunda { font-size: 14px; font-weight: bold; color: #2f3640; margin: 5px 0; }
+.wedding-text { font-size: 11px; color: var(--p); font-weight: bold; }
 
-/* CSS HUTANG Summary */
-.debt-summary { display: flex; gap: 10px; margin-bottom: 20px; }
-.debt-box { flex: 1; background: var(--card); border: 1px solid #ddd; padding: 10px; border-radius: 12px; text-align: center; font-size: 12px; font-weight: bold; }
+.card { border-radius: 24px; padding: 20px; color: white; margin-bottom: 15px; text-align: center; }
+.balance-card { background: linear-gradient(135deg, #4a69bd, #1e3799); box-shadow: 0 8px 16px rgba(74,105,189,0.2); }
 
-.status-badge { display: inline-block; padding: 4px 12px; border-radius: 20px; font-size: 10px; background: rgba(255,255,255,0.2); margin-top: 8px; }
-.quote-box { font-size: 11px; font-style: italic; text-align: center; margin: 15px 0; color: var(--accent); }
-.charts-wrapper { display: flex; flex-direction: column; gap: 15px; margin-bottom: 20px; }
-.chart-main { width: 150px; margin: auto; }
-.chart-trend { background: var(--card); border: 1px solid #eee; border-radius: 15px; padding: 10px; height: 130px; }
-.chart-trend p { font-size: 10px; text-align: center; margin: 0; font-weight: bold; }
+.stats-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 15px; }
+.stat-box { background: white; padding: 12px; border-radius: 18px; border: 1px solid #edf2f7; text-align: center; }
+.stat-box small { font-size: 9px; color: #888; font-weight: 800; text-transform: uppercase; }
+.stat-box p { margin: 5px 0; font-size: 13px; font-weight: bold; color: var(--p); }
 
-.debt-item { background: rgba(0,0,0,0.03); padding: 10px; border-radius: 10px; margin-bottom: 8px; display: flex; justify-content: space-between; align-items: center; font-size: 12px; }
-.lunas-btn { background: #3498db; color: white; font-size: 10px; padding: 5px 8px; border-radius: 5px; }
+.section-box { background: white; padding: 18px; border-radius: 20px; margin-bottom: 15px; border: 1px solid #eee; }
+h3 { font-size: 14px; margin-top: 0; border-bottom: 1px solid #f1f1f1; padding-bottom: 8px; }
 
-.row { display: flex; gap: 8px; }
-.btn-group { display: flex; gap: 10px; margin-top: 10px; }
-button { border-radius: 12px; padding: 14px; font-weight: bold; cursor: pointer; border: none; }
-.btn-masuk { background: var(--green); color: white; flex: 1; }
-.btn-keluar { background: var(--red); color: white; flex: 1; }
-.btn-outline { background: transparent; border: 1px solid #ddd; color: var(--text); width: 100%; }
-.history { max-height: 200px; overflow-y: auto; margin-top: 15px; }
-li { display: flex; justify-content: space-between; padding: 10px 0; border-bottom: 1px solid rgba(0,0,0,0.05); font-size: 12px; }
-.hijau { color: var(--green); }
-.merah { color: var(--red); }
-input, select { background: var(--card); color: var(--text); border: 1px solid #ddd; padding: 12px; border-radius: 10px; margin: 5px 0; width: 100%; }
-.dev-footer { margin-top: 30px; text-align: center; font-size: 10px; opacity: 0.6; }
+input, button, select { border-radius: 12px; border: 1px solid #ddd; padding: 12px; width: 100%; box-sizing: border-box; margin: 5px 0; font-size: 14px; }
+.btn-sm { background: var(--p); color: white; padding: 8px; font-size: 12px; }
+.btn-row { display: flex; gap: 10px; }
+.btn-in { background: var(--s); color: white; font-weight: bold; border: none; }
+.btn-out { background: var(--d); color: white; font-weight: bold; border: none; }
+
+.btn-file { display: block; background: #f1f2f6; border: 1px dashed var(--p); color: var(--p); padding: 10px; text-align: center; border-radius: 12px; cursor: pointer; font-size: 13px; }
+#image-preview-container img { width: 100%; max-height: 150px; object-fit: cover; border-radius: 12px; margin-top: 10px; }
+
+.history-list { list-style: none; padding: 0; }
+.history-list li { display: flex; justify-content: space-between; align-items: center; padding: 12px 0; border-bottom: 1px solid #f9f9f9; }
+.history-img { width: 45px; height: 45px; border-radius: 8px; object-fit: cover; margin-right: 12px; cursor: pointer; }
+
+.agenda-container { margin: 10px 0; font-size: 13px; }
+.agenda-item { background: #fff9e6; border-left: 4px solid #f1c40f; padding: 8px; margin-bottom: 5px; border-radius: 4px; display: flex; justify-content: space-between; }
+
+.dev-footer { text-align: center; margin-top: 30px; font-size: 12px; color: #bdc3c7; }
+.dev-footer strong { color: var(--p); }

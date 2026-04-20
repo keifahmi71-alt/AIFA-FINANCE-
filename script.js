@@ -1,161 +1,126 @@
-let dataKeuangan = JSON.parse(localStorage.getItem('aifa_data')) || [];
-let goals = JSON.parse(localStorage.getItem('aifa_goals')) || [];
-let debts = JSON.parse(localStorage.getItem('aifa_debts')) || [];
-let userAktif = "";
-let mainChart, lineChart;
+let transactions = JSON.parse(localStorage.getItem('aifa_final_tx')) || [];
+let agenda = JSON.parse(localStorage.getItem('aifa_final_ag')) || [];
+let currentPhoto = null;
 
-const accounts = { "Aiinoor": "170104", "famiganteng": "170304" };
+// 1. LOGIN & JAM BANDUNG
+let userName = localStorage.getItem('aifa_user');
+if (!userName) {
+    userName = prompt("Saha nami anjeun? (Ihsan/Aii)").toLowerCase();
+    localStorage.setItem('aifa_user', userName);
+}
+document.getElementById('welcome-msg').innerText = `Sampurasun ${userName === 'aii' ? 'Aii' : 'Ihsan'}!`;
 
-function formatRp(angka) { return new Intl.NumberFormat('id-ID').format(angka); }
+function updateClock() {
+    const now = new Date();
+    const options = { timeZone: 'Asia/Jakarta', hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false };
+    document.getElementById('clock-bandung').innerText = "Waktos Bandung: " + now.toLocaleTimeString('id-ID', options);
+}
+setInterval(updateClock, 1000);
 
-function toggleDarkMode() {
-    document.body.classList.toggle('dark-mode');
-    document.getElementById('dark-btn').innerText = document.body.classList.contains('dark-mode') ? "☀️" : "🌙";
+// 2. FOTO LOGIC
+function previewImage(event) {
+    const reader = new FileReader();
+    reader.onload = () => {
+        document.getElementById('image-preview-container').innerHTML = `<img src="${reader.result}">`;
+        currentPhoto = reader.result;
+    };
+    reader.readAsDataURL(event.target.files[0]);
 }
 
-function cekLogin() {
-    let user = document.getElementById('user-select').value;
-    let pin = document.getElementById('pin-input').value;
-    if (accounts[user] === pin) {
-        userAktif = user;
-        document.getElementById('login-screen').style.display = 'none';
-        document.getElementById('main-app').style.display = 'block';
-        document.getElementById('user-info').innerText = "Hi, " + userAktif;
-        initCharts();
-        renderData();
-    } else { alert("PIN Salah!"); }
-}
-
-function initCharts() {
-    const ctxMain = document.getElementById('mainChart').getContext('2d');
-    mainChart = new Chart(ctxMain, {
-        type: 'doughnut',
-        data: { labels: ['Masuk', 'Keluar'], datasets: [{ data: [1, 1], backgroundColor: ['#27ae60', '#c0392b'], borderWidth: 0 }] },
-        options: { cutout: '75%', plugins: { legend: { display: false } } }
-    });
-
-    const ctxLine = document.getElementById('lineChart').getContext('2d');
-    lineChart = new Chart(ctxLine, {
-        type: 'line',
-        data: { labels: [], datasets: [{ data: [], borderColor: '#27ae60', tension: 0.4, fill: true, backgroundColor: 'rgba(39, 174, 96, 0.05)', pointRadius: 2 }] },
-        options: { plugins: { legend: { display: false } }, scales: { x: { display: false }, y: { display: false } } }
-    });
-    updateCharts();
-}
-
-function updateCharts() {
-    let m = 0, k = 0, harian = {};
-    dataKeuangan.forEach(i => {
-        if (i.tipe === 'Masuk') m += i.nom; else k += i.nom;
-        if (!harian[i.tgl]) harian[i.tgl] = 0;
-        harian[i.tgl] += (i.tipe === 'Masuk' ? i.nom : -i.nom);
-    });
-    mainChart.data.datasets[0].data = [m || 1, k || 1];
-    mainChart.update();
-
-    let labels = Object.keys(harian), values = [], run = 0;
-    labels.forEach(tgl => { run += harian[tgl]; values.push(run); });
-    lineChart.data.labels = labels;
-    lineChart.data.datasets[0].data = values;
-    lineChart.data.datasets[0].borderColor = values[values.length-1] >= (values[0] || 0) ? '#27ae60' : '#c0392b';
-    lineChart.update();
-}
-
-function inputData(tipe) {
-    let ket = document.getElementById('ket').value;
-    let nom = parseInt(document.getElementById('nom').value);
-    let kat = document.getElementById('kat').value;
-    if (!ket || isNaN(nom)) return alert("Isi data!");
-
-    // Logika Khusus Hutang/Piutang
-    if (kat === "Hutang") {
-        debts.push({ ket, nom, tipe: 'Hutang', status: 'Belum Lunas' });
-        tipe = 'Masuk'; // Hutang nambah saldo
-    } else if (kat === "Piutang") {
-        debts.push({ ket, nom, tipe: 'Piutang', status: 'Belum Lunas' });
-        tipe = 'Keluar'; // Piutang ngurangin saldo
-    }
-
-    dataKeuangan.push({ 
-        tipe, ket, nom, kat, dmp: document.getElementById('dompet').value, 
-        inputBy: userAktif, tgl: new Date().toLocaleDateString('id-ID') 
-    });
+// 3. TRANSAKSI LOGIC
+function addTx(tipe) {
+    const note = document.getElementById('tx-note').value;
+    const amount = parseInt(document.getElementById('tx-amount').value);
+    const date = new Date().toISOString().split('T')[0];
     
-    localStorage.setItem('aifa_data', JSON.stringify(dataKeuangan));
-    localStorage.setItem('aifa_debts', JSON.stringify(debts));
-    renderData();
-    updateCharts();
-    document.getElementById('ket').value = "";
-    document.getElementById('nom').value = "";
-}
-
-function renderData() {
-    let list = document.getElementById('list-transaksi'), saldoEl = document.getElementById('saldo-total');
-    let hList = document.getElementById('debt-list'), totalM = 0, totalK = 0, tH = 0, tP = 0;
-    let search = document.getElementById('search-box').value.toLowerCase();
-    list.innerHTML = ""; hList.innerHTML = "";
-
-    dataKeuangan.forEach(i => {
-        if (i.tipe === "Masuk") totalM += i.nom; else totalK += i.nom;
-        if (i.ket.toLowerCase().includes(search)) {
-            list.insertAdjacentHTML('afterbegin', `<li><div><b>${i.ket}</b><br><small>${i.tgl}</small></div> <span class="${i.tipe === 'Masuk' ? 'hijau' : 'merah'}">Rp ${formatRp(i.nom)}</span></li>`);
-        }
-    });
-
-    debts.forEach((d, idx) => {
-        if (d.status === 'Belum Lunas') {
-            if (d.tipe === 'Hutang') tH += d.nom; else tP += d.nom;
-            hList.innerHTML += `<div class="debt-item"><div><b>${d.ket}</b><br><small>${d.tipe}</small></div> <div>Rp ${formatRp(d.nom)} <button onclick="lunas(${idx})" class="lunas-btn">Lunas</button></div></div>`;
-        }
-    });
-
-    let saldo = totalM - totalK;
-    saldoEl.innerText = "Rp " + formatRp(saldo);
-    document.getElementById('total-hutang').innerText = "Rp " + formatRp(tH);
-    document.getElementById('total-piutang').innerText = "Rp " + formatRp(tP);
-    document.getElementById('zakat-info').innerText = "Estimasi Zakat (2.5%): Rp " + formatRp(Math.floor(saldo * 0.025));
-    renderGoals(saldo);
-}
-
-function lunas(idx) {
-    if (confirm("Udah dibayar/diterima lunas?")) {
-        let d = debts[idx];
-        // Jika hutang lunas -> Saldo Keluar (Bayar)
-        // Jika piutang lunas -> Saldo Masuk (Terima)
-        dataKeuangan.push({
-            tipe: d.tipe === 'Hutang' ? 'Keluar' : 'Masuk',
-            ket: "PELUNASAN: " + d.ket,
-            nom: d.nom,
-            kat: 'Lainnya',
-            dmp: 'Tunai',
-            inputBy: userAktif,
-            tgl: new Date().toLocaleDateString('id-ID')
-        });
-        debts.splice(idx, 1);
-        localStorage.setItem('aifa_data', JSON.stringify(dataKeuangan));
-        localStorage.setItem('aifa_debts', JSON.stringify(debts));
-        renderData();
-        updateCharts();
+    if (note && amount) {
+        transactions.push({ id: Date.now(), note, amount, tipe, date, photo: currentPhoto });
+        currentPhoto = null;
+        document.getElementById('image-preview-container').innerHTML = '';
+        document.getElementById('tx-note').value = '';
+        document.getElementById('tx-amount').value = '';
+        renderSemua();
     }
 }
 
-function tambahGoal() {
-    let n = prompt("Target?"), t = prompt("Nominal?");
-    if (n && t) { goals.push({ nama: n, target: parseInt(t) }); localStorage.setItem('aifa_goals', JSON.stringify(goals)); renderData(); }
+// 4. AGENDA LOGIC
+function addAgenda() {
+    const note = document.getElementById('agenda-note').value;
+    const date = document.getElementById('calendar-picker').value;
+    if (note && date) {
+        agenda.push({ id: Date.now(), note, date });
+        document.getElementById('agenda-note').value = '';
+        updateAgenda();
+        localStorage.setItem('aifa_final_ag', JSON.stringify(agenda));
+    }
 }
 
-function renderGoals(saldo) {
-    const cont = document.getElementById('goal-list'); cont.innerHTML = "";
-    goals.forEach((g, i) => {
-        let p = Math.min((saldo / g.target) * 100, 100).toFixed(1);
-        cont.innerHTML += `<div class="goal-item" style="display:flex;justify-content:space-between"><div><b>${g.nama}</b><br><small>${p}%</small></div><button onclick="hapusGoal(${i})" style="background:none;color:red">✕</button></div>`;
+function updateAgenda() {
+    const selectedDate = document.getElementById('calendar-picker').value;
+    const container = document.getElementById('agenda-list');
+    container.innerHTML = selectedDate ? `<strong>Agenda ${selectedDate}:</strong>` : "Pilih tanggal kanggo nempo agenda.";
+    
+    agenda.filter(a => a.date === selectedDate).forEach(a => {
+        container.innerHTML += `<div class="agenda-item"><span>📌 ${a.note}</span> <small onclick="deleteAgenda(${a.id})" style="color:red; cursor:pointer;">Hapus</small></div>`;
     });
 }
 
-function hapusGoal(i) { goals.splice(i, 1); localStorage.setItem('aifa_goals', JSON.stringify(goals)); renderData(); }
-function exportToExcel() {
-    let csv = "Tanggal,Ket,Tipe,Nominal\n";
-    dataKeuangan.forEach(i => csv += `${i.tgl},${i.ket},${i.tipe},${i.nom}\n`);
-    let a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([csv], {type:'text/csv'})); a.download = "AIFA.csv"; a.click();
+function deleteAgenda(id) {
+    agenda = agenda.filter(a => a.id !== id);
+    localStorage.setItem('aifa_final_ag', JSON.stringify(agenda));
+    updateAgenda();
 }
-function hapusSemua() { if(confirm("Reset?")) { localStorage.clear(); location.reload(); } }
+
+// 5. RENDER ENGINE
+function renderSemua() {
+    localStorage.setItem('aifa_final_tx', JSON.stringify(transactions));
+    let total = 0;
+    let stats = { d: 0, w: 0, m: 0, y: 0 };
+    const now = new Date();
+    
+    const hist = document.getElementById('tx-history');
+    hist.innerHTML = '';
+
+    transactions.forEach(t => {
+        const tDate = new Date(t.date);
+        const val = t.tipe === 'masuk' ? t.amount : -t.amount;
+        total += val;
+
+        // Stats calculation
+        const diff = Math.floor((now - tDate) / 86400000);
+        if (diff === 0) stats.d += val;
+        if (diff <= 7) stats.w += val;
+        if (tDate.getMonth() === now.getMonth()) stats.m += val;
+        if (tDate.getFullYear() === now.getFullYear()) stats.y += val;
+
+        const photoHtml = t.photo ? `<img src="${t.photo}" class="history-img" onclick="window.open('${t.photo}')">` : '';
+        hist.innerHTML += `<li><div style="display:flex; align-items:center;">${photoHtml}<span>${t.note}<br><small>${t.date}</small></span></div><b style="color:${t.tipe==='masuk'?'#2ecc71':'#e74c3c'}">Rp ${t.amount.toLocaleString()}</b></li>`;
+    });
+
+    document.getElementById('display-saldo').innerText = `Rp ${total.toLocaleString()}`;
+    document.getElementById('stat-day').innerText = `Rp ${stats.d.toLocaleString()}`;
+    document.getElementById('stat-week').innerText = `Rp ${stats.w.toLocaleString()}`;
+    document.getElementById('stat-month').innerText = `Rp ${stats.m.toLocaleString()}`;
+    document.getElementById('stat-year').innerText = `Rp ${stats.y.toLocaleString()}`;
+}
+
+function exportCSV() {
+    let csv = "sep=,\nTanggal,Katerangan,Tipe,Jumlah\n";
+    transactions.forEach(t => csv += `${t.date},${t.note},${t.tipe},${t.amount}\n`);
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `Laporan_Aifa_${new Date().toISOString().slice(0,10)}.csv`;
+    a.click();
+}
+
+function resetApp() { if(confirm("Reset sadaya data?")) { localStorage.clear(); location.reload(); } }
+
+// 6. WEDDING COUNTDOWN
+setInterval(() => {
+    const diff = new Date("2026-06-14") - new Date();
+    const d = Math.floor(diff / 86400000);
+    document.getElementById('wedding-timer').innerText = `💍 ${d} dinten deui ka Akad (14 Juni 2026)`;
+}, 1000);
+
+window.onload = () => { renderSemua(); updateClock(); };
